@@ -1,0 +1,17 @@
+{
+  "name": "Daily Bio-monitoring Report",
+  "short_name": "BioReport",
+  "description": "Endemic Environmental Services — Field biomonitoring report",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#622423",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

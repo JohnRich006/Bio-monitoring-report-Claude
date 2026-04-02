@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BioReport">
+<title>Daily Bio-monitoring Report</title>
+<link rel="manifest" href="./manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cambria&family=Calibri&display=swap" rel="stylesheet">
+<script src="./logo_b64.js"></script>
+<style>
+/* ── DESIGN TOKENS matching master template ── */
+:root {
+  --maroon:      #622423;
+  --maroon-light:#f5eded;
+  --maroon-mid:  #8b3534;
+  --green:       #2d5a27;
+  --green-light: #eef4ec;
+  --ink:         #1a1a1a;
+  --stone:       #555555;
+  --muted:       #888888;
+  --border:      #cccccc;
+  --bg:          #f7f7f5;
+  --white:       #ffffff;
+  --amber:       #c8832a;
+  --radius:      6px;
+  --shadow:      0 1px 4px rgba(0,0,0,0.10);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: Calibri, 'Calibri', 'Segoe UI', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  min-height: 100vh;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  position: sticky; top: 0; z-index: 200;
+  background: var(--white);
+  border-bottom: 3px solid var(--maroon);
+  padding: 0;
+}
+.topbar-inner {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  max-width: 780px; margin: 0 auto;
+}
+.topbar-logo { height: 36px; width: 36px; object-fit: contain; flex-shrink: 0; }
+.topbar-text { flex: 1; min-width: 0; }
+.topbar-company {
+  font-family: Cambria, Georgia, serif;
+  font-size: 0.72rem; color: var(--stone);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-title {
+  font-family: Cambria, Georgia, serif;
+  font-size: 0.95rem; font-weight: bold;
+  color: var(--maroon); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.topbar-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+.badge-offline {
+  display: none; background: var(--amber); color: white;
+  font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.45rem;
+  border-radius: 3px; letter-spacing: 0.05em; align-self: center;
+}
+.badge-offline.show { display: block; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.48rem 0.85rem;
+  border: none; border-radius: var(--radius);
+  font-family: Calibri, Arial, sans-serif;
+  font-size: 0.8rem; font-weight: 700;
+  cursor: pointer; transition: background 0.15s, opacity 0.15s;
+  white-space: nowrap; line-height: 1.2;
+}
+.btn:active { opacity: 0.8; }
+.btn-save   { background: var(--green); color: white; }
+.btn-pdf    { background: #555; color: white; }
+.btn-word   { background: var(--maroon); color: white; }
+.btn-word:disabled { opacity: 0.5; cursor: default; }
+
+/* ── LAYOUT ── */
+.page { max-width: 780px; margin: 0 auto; padding: 1rem 0.75rem 5rem; }
+
+/* ── SECTION CARDS ── */
+.section {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--maroon);
+  border-radius: var(--radius);
+  margin-bottom: 1.1rem;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.section-title {
+  font-family: Cambria, Georgia, serif;
+  font-size: 1rem; font-weight: bold;
+  text-align: center;
+  color: var(--maroon);
+  padding: 0.6rem 1rem 0.4rem;
+  border-bottom: 1px solid #eee;
+  background: var(--maroon-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.section-body {
+  padding: 0.9rem 1rem;
+  display: flex; flex-direction: column; gap: 0.75rem;
+}
+
+/* ── FIELDS ── */
+.field { display: flex; flex-direction: column; gap: 0.25rem; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+@media (max-width: 500px) { .field-row { grid-template-columns: 1fr; gap: 0.5rem; } }
+
+label {
+  font-size: 0.8rem; font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+label .req { color: var(--maroon); margin-left: 2px; }
+
+input[type="text"], input[type="date"], input[type="time"],
+input[type="number"], textarea, select {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: Calibri, Arial, sans-serif;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--white);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none; appearance: none;
+  min-height: 40px;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: var(--maroon);
+  box-shadow: 0 0 0 2px rgba(98,36,35,0.12);
+}
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  padding-right: 2rem;
+}
+textarea { min-height: 72px; resize: vertical; line-height: 1.5; }
+input[readonly] { background: #f5f5f5; color: var(--stone); }
+
+/* ── YES/NO BUTTONS ── */
+.yn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.yn-opt {
+  padding: 0.42rem 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--white);
+  font-family: Calibri, Arial, sans-serif;
+  font-size: 0.85rem; font-weight: 700;
+  color: var(--stone); cursor: pointer;
+  transition: all 0.12s;
+  min-height: 36px;
+}
+.yn-opt.sel-yes { background: #e8f5e4; border-color: var(--green); color: var(--green); }
+.yn-opt.sel-no  { background: var(--maroon-light); border-color: var(--maroon); color: var(--maroon); }
+.yn-opt.sel-na  { background: #fdf3e3; border-color: var(--amber); color: #7a4e10; }
+
+/* ── REPEATABLE ITEMS ── */
+.repeat-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.repeat-item {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--maroon-mid);
+  border-radius: var(--radius);
+  background: #fefefe;
+  overflow: hidden;
+}
+.repeat-item-head {
+  background: var(--maroon-light);
+  padding: 0.35rem 0.75rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.repeat-item-label {
+  font-size: 0.75rem; font-weight: 700;
+  color: var(--maroon); text-transform: uppercase; letter-spacing: 0.04em;
+}
+.btn-remove {
+  background: none; border: none;
+  color: var(--maroon); font-size: 1rem;
+  cursor: pointer; padding: 0; opacity: 0.7; line-height: 1;
+  min-height: 28px; min-width: 28px; display: flex; align-items: center; justify-content: center;
+}
+.btn-remove:hover { opacity: 1; }
+.repeat-item-body {
+  padding: 0.75rem;
+  display: flex; flex-direction: column; gap: 0.65rem;
+}
+.btn-add {
+  display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.55rem 0.75rem;
+  border: 2px dashed var(--maroon-mid);
+  border-radius: var(--radius);
+  background: var(--maroon-light);
+  color: var(--maroon);
+  font-family: Calibri, Arial, sans-serif;
+  font-size: 0.85rem; font-weight: 700;
+  cursor: pointer; transition: all 0.12s; width: 100%;
+  min-height: 44px;
+}
+.btn-add:hover { background: #edd9d9; }
+
+/* ── PHOTOS ── */
+.photo-hint { font-size: 0.78rem; color: var(--muted); }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.65rem; }
+.photo-card {
+  position: relative; border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; background: #f5f5f5;
+}
+.photo-card img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+.photo-caption {
+  width: 100%; border: none; border-top: 1px solid var(--border);
+  padding: 0.3rem 0.4rem; font-size: 0.72rem;
+  font-family: Calibri, Arial, sans-serif; color: var(--ink);
+  background: white; resize: none;
+}
+.photo-caption:focus { outline: none; border-top-color: var(--maroon); }
+.photo-del {
+  position: absolute; top: 4px; right: 4px;
+  background: rgba(98,36,35,0.85); color: white; border: none;
+  border-radius: 50%; width: 24px; height: 24px;
+  font-size: 0.8rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+input[type="file"] { display: none; }
+.btn-add-photo {
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+  padding: 0.6rem; border: 2px dashed var(--border); border-radius: var(--radius);
+  background: #f9f9f9; color: var(--stone);
+  font-family: Calibri, Arial, sans-serif; font-size: 0.85rem; font-weight: 700;
+  cursor: pointer; transition: all 0.12s; width: 100%; min-height: 44px;
+}
+.btn-add-photo:hover { border-color: var(--maroon); color: var(--maroon); background: var(--maroon-light); }
+
+/* ── DIVIDER ── */
+hr.field-div { border: none; border-top: 1px solid #eee; margin: 0.1rem 0; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 1.25rem; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: #222; color: white;
+  padding: 0.55rem 1.1rem; border-radius: 20px;
+  font-size: 0.85rem; font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  transition: transform 0.25s; z-index: 300;
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── MODAL SPINNER ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.45); z-index: 400;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: white; border-radius: 10px;
+  padding: 2rem 2.5rem; text-align: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+.spinner {
+  width: 40px; height: 40px; margin: 0 auto 1rem;
+  border: 4px solid #eee; border-top-color: var(--maroon);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.modal-box p { font-size: 0.95rem; color: var(--stone); }
+
+/* ── PRINT ── */
+@media print {
+  .topbar, .btn, .btn-add, .btn-add-photo, .btn-remove, .photo-del,
+  .yn-opt:not(.sel-yes):not(.sel-no):not(.sel-na) { display: none !important; }
+  body { background: white; }
+  .page { padding: 0; max-width: 100%; }
+  .section { box-shadow: none; border: 1px solid #ccc; break-inside: avoid; margin-bottom: 0.5rem; }
+  .section-title { background: white !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <img class="topbar-logo" id="topbarLogo" src="" alt="EES Logo" />
+    <div class="topbar-text">
+      <div class="topbar-company">Endemic Environmental Services</div>
+      <div class="topbar-title">Daily Bio-monitoring Report</div>
+    </div>
+    <span class="badge-offline" id="offlineBadge">OFFLINE</span>
+    <div class="topbar-actions">
+      <button class="btn btn-save"  onclick="saveLocal()" title="Save draft locally">💾</button>
+      <button class="btn btn-pdf"   onclick="exportPDF()" title="Print / Save PDF">📄 PDF</button>
+      <button class="btn btn-word"  id="btnWord" onclick="exportWord()" title="Export Word document">📝 Word</button>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ══ REPORT HEADER ══ -->
+  <div class="section">
+    <div class="section-title">Report Header</div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field">
+          <label>Date: <span class="req">*</span></label>
+          <input type="date" id="date" />
+        </div>
+        <div class="field">
+          <label>Day:</label>
+          <select id="dayOfWeek">
+            <option value="">— Select —</option>
+            <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+            <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Project Name and Number:</label>
+        <input type="text" id="projectName" value="7th Street Bridge Replacement (Federal Project No. BRLS-5938 (167))" />
+      </div>
+      <div class="field">
+        <label>Name of Bio-monitor(s): <span class="req">*</span></label>
+        <input type="text" id="biomonitor" placeholder="Full name(s)" />
+      </div>
+      <div class="field">
+        <label>Location:</label>
+        <input type="text" id="location" value="7th Street Bridge over the Tuolumne River in Modesto, roughly 0.5 miles east of Highway 99" />
+      </div>
+      <div class="field">
+        <label>Location Description:</label>
+        <input type="text" id="locationDesc" value="Bridge over the Tuolumne River surrounded by riparian vegetation and an urban park" />
+      </div>
+      <div class="field">
+        <label>Map # (if applicable):</label>
+        <input type="text" id="mapNum" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BIO-MONITORING ACTIVITY ══ -->
+  <div class="section">
+    <div class="section-title">Bio-monitoring Activity</div>
+    <div class="section-body">
+      <div class="field-row">
+        <div class="field"><label>Start Time:</label><input type="time" id="actStart" value="07:00" /></div>
+        <div class="field"><label>End Time:</label><input type="time" id="actEnd" value="15:00" /></div>
+      </div>
+      <div class="field">
+        <label>Bio-monitoring Notes:</label>
+        <textarea id="actNotes" placeholder="Enter each observation on a new line — each will become a bullet point in the Word doc"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ WEATHER ══ -->
+  <div class="section">
+    <div class="section-title">Weather Conditions</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Conditions:</label>
+        <select id="weatherCond">
+          <option value="">— Select —</option>
+          <option>Clear / Sunny</option><option>Partly Cloudy</option><option>Overcast</option>
+          <option>Foggy</option><option>Light Rain</option><option>Heavy Rain</option>
+          <option>Windy</option><option>Thunderstorms</option><option>Hot</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Temperature (°F):</label><input type="number" id="temp" placeholder="e.g. 72" /></div>
+        <div class="field">
+          <label>Humidity:</label>
+          <select id="humidityChoice">
+            <option value="">— Select —</option>
+            <option>Low (&lt;30%)</option><option>Moderate (30–60%)</option>
+            <option>High (60–80%)</option><option>Very High (&gt;80%)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Wind (mph):</label><input type="number" id="wind" placeholder="e.g. 10" /></div>
+        <div class="field">
+          <label>Cloud Cover:</label>
+          <select id="clouds">
+            <option value="">— Select —</option>
+            <option>0–10%</option><option>10–25%</option><option>25–50%</option>
+            <option>50–75%</option><option>75–100%</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONSTRUCTION ══ -->
+  <div class="section">
+    <div class="section-title">Construction Activity</div>
+    <div class="section-body">
+      <div class="field"><label>Name of Contractor(s) Performing Work:</label><input type="text" id="contractor" /></div>
+      <div class="field"><label>Relevant Person(s) in Charge of Construction:</label><input type="text" id="personInCharge" placeholder="First Last (Title)" /></div>
+      <div class="field-row">
+        <div class="field"><label>Start Time:</label><input type="time" id="constStart" value="07:00" /></div>
+        <div class="field"><label>End Time:</label><input type="time" id="constEnd" value="15:30" /></div>
+      </div>
+      <div class="field">
+        <label>Is project work activity compliant with applicable permits?</label>
+        <div class="yn-row" id="yn-compliant">
+          <button class="yn-opt" onclick="yn('yn-compliant','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-compliant','No',this)">No</button>
+          <button class="yn-opt" onclick="yn('yn-compliant','N/A',this)">N/A</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Construction Activities Conducted / Equipment Used:</label>
+        <textarea id="constActivities" placeholder="One activity per line — each becomes a bullet point"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BIOLOGICAL RESOURCES ══ -->
+  <div class="section">
+    <div class="section-title">Biological Resources</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Were any special status / regulated species observed on or near site (individuals or signs)?</label>
+        <div class="yn-row" id="yn-speciesObs">
+          <button class="yn-opt" onclick="yn('yn-speciesObs','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-speciesObs','No',this)">No</button>
+        </div>
+      </div>
+      <div class="repeat-list" id="species-list"></div>
+      <button class="btn-add" onclick="addItem('species')">＋ Add Species Observation</button>
+    </div>
+  </div>
+
+  <!-- ══ SPECIES TAKE ══ -->
+  <div class="section">
+    <div class="section-title">Special Status / Regulated Species Take</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Did "take" of special status / regulated species occur ("take" includes to disturb, pursue, capture, kill)?</label>
+        <div class="yn-row" id="yn-take">
+          <button class="yn-opt" onclick="yn('yn-take','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-take','No',this)">No</button>
+        </div>
+      </div>
+      <div class="repeat-list" id="take-list"></div>
+      <button class="btn-add" onclick="addItem('take')">＋ Add Take Incident</button>
+    </div>
+  </div>
+
+  <!-- ══ ROOSTING BATS ══ -->
+  <div class="section">
+    <div class="section-title">Roosting Bats</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Is roosting bat habitat present within or near the project area?</label>
+        <div class="yn-row" id="yn-batHabitat">
+          <button class="yn-opt" onclick="yn('yn-batHabitat','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-batHabitat','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Project's typical bat maternity season:</label>
+        <input type="text" id="batSeason" value="April 1st – August 31st" readonly />
+      </div>
+      <div class="field">
+        <label>Were roosting bats or signs of roosting bats observed on or near project site?</label>
+        <div class="yn-row" id="yn-batsObs">
+          <button class="yn-opt" onclick="yn('yn-batsObs','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-batsObs','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Were any bat maternity colonies present?</label>
+        <div class="yn-row" id="yn-maternity">
+          <button class="yn-opt" onclick="yn('yn-maternity','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-maternity','No',this)">No</button>
+        </div>
+      </div>
+      <div class="repeat-list" id="bat-list"></div>
+      <button class="btn-add" onclick="addItem('bat')">＋ Add Roost Site</button>
+    </div>
+  </div>
+
+  <!-- ══ NEST FINDINGS ══ -->
+  <div class="section">
+    <div class="section-title">Nest Findings</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Project's active nesting bird season:</label>
+        <input type="text" id="nestSeason" value="February 1st – August 31st" readonly />
+      </div>
+      <div class="field">
+        <label>Were any bird nests observed on or near site?</label>
+        <div class="yn-row" id="yn-nestsObs">
+          <button class="yn-opt" onclick="yn('yn-nestsObs','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-nestsObs','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Were nesting behaviors observed on or near site?</label>
+        <div class="yn-row" id="yn-nestBehav">
+          <button class="yn-opt" onclick="yn('yn-nestBehav','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-nestBehav','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Were any active native bird nests observed on or near site?</label>
+        <div class="yn-row" id="yn-activeNests">
+          <button class="yn-opt" onclick="yn('yn-activeNests','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-activeNests','No',this)">No</button>
+        </div>
+      </div>
+      <div class="repeat-list" id="nest-list"></div>
+      <button class="btn-add" onclick="addItem('nest')">＋ Add Nest Finding</button>
+    </div>
+  </div>
+
+  <!-- ══ NEST REMOVALS ══ -->
+  <div class="section">
+    <div class="section-title">Nest Removals</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Were any nests removed?</label>
+        <div class="yn-row" id="yn-nestsRemoved">
+          <button class="yn-opt" onclick="yn('yn-nestsRemoved','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-nestsRemoved','No',this)">No</button>
+        </div>
+      </div>
+      <div class="repeat-list" id="removal-list"></div>
+      <button class="btn-add" onclick="addItem('removal')">＋ Add Nest Removal</button>
+      <hr class="field-div">
+      <div class="field">
+        <label>Additional Notes:</label>
+        <textarea id="removalNotes" placeholder="e.g. No nests were removed today, however inspection and removal of old mud nests will be required…"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ WETLANDS ══ -->
+  <div class="section">
+    <div class="section-title">Wetlands and Jurisdictional Waters</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Were wetlands or jurisdictional (state or federal) waters present on or near site?</label>
+        <div class="yn-row" id="yn-wetlands">
+          <button class="yn-opt" onclick="yn('yn-wetlands','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-wetlands','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field"><label>Water Body Name(s):</label><input type="text" id="waterBody" value="Tuolumne River" /></div>
+      <div class="field"><label>Name of Watershed:</label><input type="text" id="watershed" value="San Joaquin River Basin" /></div>
+      <div class="field">
+        <label>Were wetlands or jurisdictional waters impacted by project work activity?</label>
+        <div class="yn-row" id="yn-wetImpact">
+          <button class="yn-opt" onclick="yn('yn-wetImpact','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-wetImpact','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Did any impacts occur outside of the scope of the designed project work activity?</label>
+        <div class="yn-row" id="yn-wetOutScope">
+          <button class="yn-opt" onclick="yn('yn-wetOutScope','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-wetOutScope','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field"><label>What type of impact(s) occurred (if applicable)?</label><input type="text" id="wetImpactType" /></div>
+      <div class="field"><label>Bio-monitor Notes:</label><textarea id="wetNotes"></textarea></div>
+    </div>
+  </div>
+
+  <!-- ══ VEGETATION ══ -->
+  <div class="section">
+    <div class="section-title">Vegetation Impacts</div>
+    <div class="section-body">
+      <div class="field">
+        <label>Was vegetation impacted by project work activity?</label>
+        <div class="yn-row" id="yn-vegImpact">
+          <button class="yn-opt" onclick="yn('yn-vegImpact','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-vegImpact','No',this)">No</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Did any impacts occur outside of the scope of the designed project work activity?</label>
+        <div class="yn-row" id="yn-vegOutScope">
+          <button class="yn-opt" onclick="yn('yn-vegOutScope','Yes',this)">Yes</button>
+          <button class="yn-opt" onclick="yn('yn-vegOutScope','No',this)">No</button>
+        </div>
+      </div>
+      <div class="repeat-list" id="veg-list"></div>
+      <button class="btn-add" onclick="addItem('veg')">＋ Add Vegetation Impact Area</button>
+    </div>
+  </div>
+
+  <!-- ══ NON-SPECIAL STATUS SPECIES ══ -->
+  <div class="section">
+    <div class="section-title">Non-Special Status Species</div>
+    <div class="section-body">
+      <div class="field"><label>Birds:</label><textarea id="nssBirds" placeholder="Common name (Scientific name), …" style="min-height:64px;"></textarea></div>
+      <div class="field"><label>Fish:</label><textarea id="nssFish" placeholder="None" style="min-height:44px;"></textarea></div>
+      <div class="field"><label>Herpetofauna:</label><textarea id="nssHerp" placeholder="None" style="min-height:44px;"></textarea></div>
+      <div class="field"><label>Large Invertebrates:</label><textarea id="nssInvert" placeholder="None" style="min-height:44px;"></textarea></div>
+      <div class="field"><label>Mammals:</label><textarea id="nssMamm" placeholder="None" style="min-height:44px;"></textarea></div>
+      <div class="field"><label>Bio-monitor Notes:</label><textarea id="nssNotes"></textarea></div>
+    </div>
+  </div>
+
+  <!-- ══ PHOTOS ══ -->
+  <div class="section">
+    <div class="section-title">Photos</div>
+    <div class="section-body">
+      <p class="photo-hint">Photos export at 4.75" × 3.8" (4:3) in the Word document. Add a caption under each photo.</p>
+      <div class="photo-grid" id="photoGrid"></div>
+      <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(event)" />
+      <button class="btn-add-photo" onclick="document.getElementById('photoInput').click()">📷 Add Photo(s)</button>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<!-- SPINNER MODAL -->
+<div class="modal-overlay" id="spinnerModal">
+  <div class="modal-box">
+    <div class="spinner"></div>
+    <p id="spinnerMsg">Generating Word document…</p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ── SET LOGO ──
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof LOGO_B64 !== 'undefined') {
+    document.getElementById('topbarLogo').src = LOGO_B64;
+  }
+  // Set today's date & day
+  const now = new Date();
+  document.getElementById('date').value = now.toISOString().split('T')[0];
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('dayOfWeek').value = days[now.getDay()];
+  // Load draft
+  setTimeout(loadLocal, 400);
+});
+
+// ── OFFLINE ──
+function updateOnline() {
+  document.getElementById('offlineBadge').classList.toggle('show', !navigator.onLine);
+  document.getElementById('btnWord').disabled = !navigator.onLine;
+  document.getElementById('btnWord').title = navigator.onLine
+    ? 'Export Word document' : 'Word export requires the local server (needs connection)';
+}
+window.addEventListener('online',  updateOnline);
+window.addEventListener('offline', updateOnline);
+updateOnline();
+
+// ── TOAST ──
+function toast(msg, dur = 2500) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── YES/NO ──
+const ynState = {};
+function yn(groupId, value, btn) {
+  ynState[groupId] = value;
+  document.getElementById(groupId).querySelectorAll('.yn-opt').forEach(b => {
+    b.classList.remove('sel-yes','sel-no','sel-na');
+  });
+  btn.classList.add(value === 'Yes' ? 'sel-yes' : value === 'No' ? 'sel-no' : 'sel-na');
+}
+function restoreYN(groupId, value) {
+  if (!value) return;
+  ynState[groupId] = value;
+  const group = document.getElementById(groupId);
+  if (!group) return;
+  group.querySelectorAll('.yn-opt').forEach(b => {
+    b.classList.remove('sel-yes','sel-no','sel-na');
+    const txt = b.textContent.trim();
+    if (txt === value) b.classList.add(value === 'Yes' ? 'sel-yes' : value === 'No' ? 'sel-no' : 'sel-na');
+  });
+}
+
+// ── REPEAT ITEM TEMPLATES ──
+const counters = {};
+const templates = {
+  species: {
+    label: 'Species Observation',
+    fields: [
+      { type:'time', id:'time', label:'Time(s) of Observation' },
+      { type:'text', id:'name', label:'Species Common / Scientific Name' },
+      { type:'text', id:'gps',  label:'GPS Location (if applicable)' },
+      { type:'textarea', id:'locDesc', label:'Location Description' },
+      { type:'yn', id:'impacted', label:'Were species impacted due to work?' },
+      { type:'yn', id:'outScope', label:'Did any impacts occur outside of the scope of the designed project work activity?' },
+      { type:'textarea', id:'notes', label:'Bio-monitor Notes' },
+    ]
+  },
+  take: {
+    label: 'Take Incident',
+    fields: [
+      { type:'text', id:'name',     label:'Species Common Name / Scientific Name' },
+      { type:'text', id:'takeType', label:'What type of take occurred?' },
+      { type:'yn',   id:'dueToWork',label:'Did take occur due to project work activity?' },
+      { type:'yn',   id:'outScope', label:'Did take occur outside of the scope of the project permit(s)?' },
+      { type:'time', id:'time',     label:'Time' },
+      { type:'select', id:'ageClass', label:'Age / Class', options:['— Select —','Adult','Sub-adult','Juvenile','Egg / Larva','Unknown'] },
+      { type:'select', id:'sex',    label:'Sex', options:['— Select —','Male','Female','Unknown'] },
+      { type:'text', id:'gps',      label:'GPS Location of Take' },
+      { type:'textarea', id:'locDesc', label:'Description of Location of Take' },
+      { type:'textarea', id:'notes',label:'Bio-monitor Notes' },
+    ]
+  },
+  bat: {
+    label: 'Roost Site',
+    fields: [
+      { type:'time', id:'time', label:'Time(s) of Observation' },
+      { type:'text', id:'name', label:'Species Common / Scientific Name (if identifiable)' },
+      { type:'text', id:'gps',  label:'GPS Location' },
+      { type:'select', id:'roostType', label:'Type of Roost', options:['— Select —','Day Roost','Night Roost','Maternity Roost','Wintering Roost'] },
+      { type:'textarea', id:'locDesc', label:'Description of Roost Location' },
+      { type:'yn', id:'impacted', label:'Was roost negatively impacted by project activity?' },
+      { type:'textarea', id:'notes', label:'Bio-monitor Notes' },
+    ]
+  },
+  nest: {
+    label: 'Nest Finding',
+    fields: [
+      { type:'time', id:'time', label:'Time(s) of Observation' },
+      { type:'select', id:'active', label:'Was nest / colony active or non-active?', options:['— Select —','Active','Non-active'] },
+      { type:'select', id:'status', label:'Nesting Status', options:['— Select —','Building','Incubating','Nestlings Present','Fledglings Present','Empty / Abandoned'] },
+      { type:'yn', id:'impacted', label:'Were species impacted due to work?' },
+      { type:'yn', id:'outScope', label:'Did any impacts occur outside of the scope of the designed project work activity?' },
+      { type:'text', id:'name', label:'Species Common / Scientific Name' },
+      { type:'text', id:'gps',  label:'GPS Location (if applicable)' },
+      { type:'textarea', id:'locDesc', label:'Location Description' },
+      { type:'textarea', id:'notes',   label:'Bio-monitor Notes' },
+    ]
+  },
+  removal: {
+    label: 'Nest Removal',
+    fields: [
+      { type:'text', id:'name', label:'Species Common Name / Scientific Name' },
+      { type:'select', id:'active', label:'Was nest active or non-active?', options:['— Select —','Active','Non-active'] },
+      { type:'select', id:'status', label:'Nesting Status', options:['— Select —','Building','Incubating','Nestlings Present','Fledglings Present','Empty / Abandoned'] },
+      { type:'textarea', id:'locDesc', label:'Location Description' },
+      { type:'text', id:'gps', label:'GPS Location' },
+      { type:'textarea', id:'notes',   label:'Bio-monitor Notes' },
+    ]
+  },
+  veg: {
+    label: 'Vegetation Impact Area',
+    fields: [
+      { type:'text',    id:'habitatType', label:'Habitat Type' },
+      { type:'text',    id:'vegType',     label:'Type of Vegetation Impacted' },
+      { type:'select',  id:'tempPerm',    label:'Was impact temporary or permanent?', options:['— Select —','Temporary','Permanent'] },
+      { type:'textarea',id:'desc',        label:'Description of Impact(s)' },
+      { type:'text',    id:'sqft',        label:'Square Footage of Impacted Area' },
+      { type:'text',    id:'gps',         label:'GPS Location' },
+      { type:'textarea',id:'notes',       label:'Bio-monitor Notes' },
+    ]
+  }
+};
+
+function addItem(type, data = {}) {
+  if (!counters[type]) counters[type] = 0;
+  const idx = ++counters[type];
+  const tpl = templates[type];
+  const list = document.getElementById(`${type}-list`);
+
+  const item = document.createElement('div');
+  item.className = 'repeat-item';
+  item.dataset.type = type;
+  item.dataset.idx = idx;
+
+  let html = `<div class="repeat-item-head">
+    <span class="repeat-item-label">${tpl.label} #${idx}</span>
+    <button class="btn-remove" onclick="this.closest('.repeat-item').remove()" title="Remove">✕</button>
+  </div><div class="repeat-item-body">`;
+
+  tpl.fields.forEach(f => {
+    const fid = `${type}_${idx}_${f.id}`;
+    const val = data[f.id] || '';
+    html += `<div class="field"><label>${f.label}</label>`;
+    if (f.type === 'text')     html += `<input type="text" id="${fid}" value="${val.replace(/"/g,'&quot;')}" />`;
+    else if (f.type === 'time') html += `<input type="time" id="${fid}" value="${val}" />`;
+    else if (f.type === 'textarea') html += `<textarea id="${fid}">${val}</textarea>`;
+    else if (f.type === 'select') {
+      const opts = f.options.map(o => `<option${o===val?' selected':''}>${o}</option>`).join('');
+      html += `<select id="${fid}">${opts}</select>`;
+    } else if (f.type === 'yn') {
+      const ynId = `yn_${type}_${idx}_${f.id}`;
+      html += `<div class="yn-row" id="${ynId}">
+        <button class="yn-opt${val==='Yes'?' sel-yes':''}" onclick="yn('${ynId}','Yes',this)">Yes</button>
+        <button class="yn-opt${val==='No'?' sel-no':''}"  onclick="yn('${ynId}','No',this)">No</button>
+      </div>`;
+      if (val) ynState[ynId] = val;
+    }
+    html += `</div>`;
+  });
+  html += `</div>`;
+  item.innerHTML = html;
+  list.appendChild(item);
+  item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ── PHOTOS ──
+const photos = [];
+function handlePhotos(e) {
+  Array.from(e.target.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = ev => { photos.push({ src: ev.target.result, label: '' }); renderPhotos(); };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = '';
+}
+function renderPhotos() {
+  const grid = document.getElementById('photoGrid');
+  grid.innerHTML = '';
+  photos.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'photo-card';
+    card.innerHTML = `
+      <img src="${p.src}" alt="Photo ${i+1}" />
+      <button class="photo-del" onclick="photos.splice(${i},1);renderPhotos()">✕</button>
+      <textarea class="photo-caption" rows="2" placeholder="Figure ${i+1} caption…"
+        oninput="photos[${i}].label=this.value">${p.label}</textarea>`;
+    grid.appendChild(card);
+  });
+}
+
+// ── GATHER ALL DATA ──
+function gatherData() {
+  const data = {};
+  // Plain inputs / selects / textareas
+  document.querySelectorAll('[id]').forEach(el => {
+    if (['INPUT','TEXTAREA','SELECT'].includes(el.tagName) && el.id && !el.id.startsWith('photo')) {
+      data[el.id] = el.value;
+    }
+  });
+  // YN state
+  Object.assign(data, ynState);
+
+  // Collect repeat items
+  ['species','take','bat','nest','removal','veg'].forEach(type => {
+    data[type] = [];
+    document.querySelectorAll(`.repeat-item[data-type="${type}"]`).forEach(item => {
+      const idx = item.dataset.idx;
+      const tpl = templates[type];
+      const obj = {};
+      tpl.fields.forEach(f => {
+        if (f.type === 'yn') {
+          const ynId = `yn_${type}_${idx}_${f.id}`;
+          obj[f.id] = ynState[ynId] || '';
+        } else {
+          const el = document.getElementById(`${type}_${idx}_${f.id}`);
+          obj[f.id] = el ? el.value : '';
+        }
+      });
+      data[type].push(obj);
+    });
+  });
+
+  data.photos = photos.map(p => ({ src: p.src, label: p.label }));
+  return data;
+}
+
+// ── LOCAL SAVE ──
+function saveLocal() {
+  try {
+    const data = gatherData();
+    // Don't store full photo base64 in small localStorage — store without photos for draft
+    const draft = { ...data, photos: photos.map(p => ({ label: p.label })) };
+    localStorage.setItem('bioreport_v2_draft', JSON.stringify(draft));
+    toast('✅ Draft saved locally');
+  } catch(e) {
+    toast('⚠️ Save failed (storage full — try clearing old photos)');
+  }
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem('bioreport_v2_draft');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    // Restore simple fields
+    Object.entries(data).forEach(([k, v]) => {
+      if (typeof v !== 'string') return;
+      const el = document.getElementById(k);
+      if (el && ['INPUT','TEXTAREA','SELECT'].includes(el.tagName)) el.value = v;
+    });
+    // Restore YN
+    Object.entries(data).forEach(([k, v]) => {
+      if (k.startsWith('yn')) restoreYN(k, v);
+    });
+    // Restore repeat items
+    ['species','take','bat','nest','removal','veg'].forEach(type => {
+      if (Array.isArray(data[type])) data[type].forEach(d => addItem(type, d));
+    });
+    toast('📂 Draft restored');
+  } catch(e) { console.warn('Load draft failed', e); }
+}
+
+// Auto-save every 90 sec
+setInterval(saveLocal, 90000);
+
+// ── PDF EXPORT ──
+function exportPDF() {
+  saveLocal();
+  toast('🖨 Opening print dialog — choose "Save as PDF"');
+  setTimeout(() => window.print(), 500);
+}
+
+// ── WORD EXPORT ──
+async function exportWord() {
+  const data = gatherData();
+  const btn = document.getElementById('btnWord');
+  const modal = document.getElementById('spinnerModal');
+  const msg = document.getElementById('spinnerMsg');
+
+  btn.disabled = true;
+  msg.textContent = 'Generating Word document…';
+  modal.classList.add('show');
+
+  try {
+    const res = await fetch('http://localhost:3000/export-docx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(err || `Server error ${res.status}`);
+    }
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateStr = data.date || new Date().toISOString().split('T')[0];
+    a.href = url;
+    a.download = `BioMonitoring_Report_${dateStr}.docx`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('✅ Word document downloaded!', 3000);
+
+  } catch(e) {
+    console.error(e);
+    if (e.message.includes('fetch') || e.message.includes('Failed')) {
+      toast('⚠️ Cannot reach local server. Is server.js running? (node server.js)', 5000);
+    } else {
+      toast('⚠️ Export failed: ' + e.message, 5000);
+    }
+  } finally {
+    modal.classList.remove('show');
+    btn.disabled = false;
+    updateOnline();
+  }
+}
+</script>
+</body>
+</html>
